@@ -1,0 +1,524 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>GET · POST · QUERY</title>
+  <style>
+    /* --- Fuentes Geist (servidas desde el paquete npm) -------------------- */
+    @font-face { font-family:'Geist Sans';  src:url('/fonts/geist-sans/Geist-Variable.woff2') format('woff2');     font-weight:100 900; font-display:swap; }
+    @font-face { font-family:'Geist Mono';  src:url('/fonts/geist-mono/GeistMono-Variable.woff2') format('woff2'); font-weight:100 900; font-display:swap; }
+    @font-face { font-family:'Geist Pixel'; src:url('/fonts/geist-pixel/GeistPixel-Square.woff2') format('woff2'); font-weight:500;     font-display:swap; }
+
+    :root{
+      color-scheme:dark;
+      --bg:#000; --panel:#0a0a0a; --panel-2:#101012; --line:rgba(255,255,255,.09); --line-2:rgba(255,255,255,.06);
+      --txt:#ededed; --mut:#8f8f8f; --dim:#6b6b6b;
+      --get:#3b82f6; --post:#ec4899; --query:#10b981;
+      --sans:'Geist Sans',ui-sans-serif,system-ui,-apple-system,sans-serif;
+      --mono:'Geist Mono',ui-monospace,SFMono-Regular,Menlo,monospace;
+      --pixel:'Geist Pixel',var(--mono);
+    }
+    *{box-sizing:border-box}
+    html{scrollbar-color:#333 transparent}
+    body{
+      margin:0; font-family:var(--sans); background:var(--bg); color:var(--txt);
+      -webkit-font-smoothing:antialiased; letter-spacing:-.01em;
+      background-image:
+        radial-gradient(900px 380px at 18% -8%, rgba(16,185,129,.10), transparent 60%),
+        radial-gradient(900px 380px at 82% -8%, rgba(59,130,246,.10), transparent 60%);
+    }
+    a{color:inherit}
+    .wrap{width:100%; max-width:1600px; margin:0 auto; padding:34px clamp(24px,3vw,48px) 60px}
+
+    /* --- Header ----------------------------------------------------------- */
+    header{margin-bottom:26px}
+    .title-row{display:flex; align-items:center; gap:16px; flex-wrap:wrap}
+    h1{font-family:var(--pixel); font-weight:500; font-size:clamp(26px,4vw,44px); margin:0; line-height:1; letter-spacing:.02em}
+    h1 .s{color:var(--get)} h1 .p{color:var(--post)} h1 .q{color:var(--query)}
+    .tagline{color:var(--mut); margin:14px 0 0; font-size:15px; max-width:620px}
+    .tagline code{font-family:var(--mono); color:var(--txt); background:var(--panel-2); padding:1px 6px; border-radius:6px; border:1px solid var(--line-2)}
+    .rfc{font-family:var(--mono); font-size:11.5px; color:var(--query); border:1px solid rgba(16,185,129,.35);
+      background:rgba(16,185,129,.08); padding:7px 12px; border-radius:999px; white-space:nowrap}
+    .rfc b{color:#fff; font-weight:600}
+
+    /* --- Layout ----------------------------------------------------------- */
+    main{display:grid; grid-template-columns:344px 1fr; gap:20px; align-items:start}
+    @media (max-width:900px){ main{grid-template-columns:1fr} }
+    .card{background:var(--panel); border:1px solid var(--line); border-radius:16px; padding:20px}
+    .card + .card{margin-top:18px}
+    .controls{position:sticky; top:22px}
+
+    .eyebrow{font-family:var(--mono); font-size:11px; letter-spacing:.12em; text-transform:uppercase; color:var(--dim); margin:0 0 14px}
+
+    /* --- Form ------------------------------------------------------------- */
+    label{display:block; font-family:var(--mono); font-size:10.5px; letter-spacing:.06em; text-transform:uppercase; color:var(--mut); margin:0 0 8px; white-space:nowrap}
+    input,select{width:100%; height:42px; padding:0 12px; background:#0d0d0f; border:1px solid var(--line); border-radius:10px;
+      color:var(--txt); font-family:var(--mono); font-size:13.5px; transition:border-color .15s, box-shadow .15s}
+    select{appearance:none; -webkit-appearance:none; cursor:pointer;
+      background-image:linear-gradient(45deg,transparent 50%,var(--mut) 50%),linear-gradient(135deg,var(--mut) 50%,transparent 50%);
+      background-position:calc(100% - 16px) 18px,calc(100% - 11px) 18px; background-size:5px 5px,5px 5px; background-repeat:no-repeat}
+    input:focus,select:focus{outline:0; border-color:#2b2b30; box-shadow:0 0 0 3px rgba(255,255,255,.04)}
+    .filters{display:grid; grid-template-columns:1fr 1fr; gap:16px 12px}
+    .filters .span2{grid-column:1 / -1}
+    .field{display:flex; flex-direction:column; justify-content:flex-end}
+
+    .verbs{display:grid; grid-template-columns:1fr 1fr 1fr; gap:9px; margin-top:22px}
+    .verb{padding:11px 0; border:1px solid var(--line); border-radius:10px; font-family:var(--mono); font-weight:600;
+      font-size:13.5px; letter-spacing:.04em; background:#0e0e10; color:var(--txt); cursor:pointer; transition:.15s}
+    .verb:active{transform:translateY(1px)}
+    .verb.get{color:#7eb1ff; border-color:rgba(59,130,246,.32); background:rgba(59,130,246,.07)}
+    .verb.post{color:#f9a8d4; border-color:rgba(236,72,153,.32); background:rgba(236,72,153,.07)}
+    .verb.query{color:#6ee7b7; border-color:rgba(16,185,129,.32); background:rgba(16,185,129,.07)}
+    .verb.get:hover{background:rgba(59,130,246,.14); border-color:rgba(59,130,246,.55)}
+    .verb.post:hover{background:rgba(236,72,153,.14); border-color:rgba(236,72,153,.55)}
+    .verb.query:hover{background:rgba(16,185,129,.14); border-color:rgba(16,185,129,.55)}
+
+    .note{display:flex; gap:9px; font-size:12.5px; color:var(--mut); margin:18px 0 0; line-height:1.55;
+      border-top:1px solid var(--line-2); padding-top:16px}
+    .note b{color:var(--txt); font-weight:600}
+    .note code{font-family:var(--mono); color:var(--txt)}
+
+    /* --- Response --------------------------------------------------------- */
+    .resp-head{display:flex; align-items:center; gap:10px; margin-bottom:18px; min-height:30px}
+    .badge{display:inline-flex; align-items:center; font-family:var(--mono); font-weight:600; font-size:12px;
+      padding:5px 11px; border-radius:8px; letter-spacing:.03em}
+    .badge.verb-get{background:rgba(59,130,246,.15); color:#7eb1ff; border:1px solid rgba(59,130,246,.4)}
+    .badge.verb-post{background:rgba(236,72,153,.15); color:#f9a8d4; border:1px solid rgba(236,72,153,.4)}
+    .badge.verb-query{background:rgba(16,185,129,.15); color:#6ee7b7; border:1px solid rgba(16,185,129,.4)}
+    .badge.HIT{background:rgba(16,185,129,.16); color:#34d399; border:1px solid rgba(16,185,129,.45); box-shadow:0 0 16px -4px rgba(16,185,129,.6)}
+    .badge.MISS{background:rgba(244,63,94,.14); color:#fb7185; border:1px solid rgba(244,63,94,.4)}
+    .badge.BROWSER{background:rgba(251,191,36,.14); color:#fcd34d; border:1px solid rgba(251,191,36,.45); box-shadow:0 0 16px -4px rgba(251,191,36,.5)}
+    .resp-head .count{color:var(--mut); font-size:13.5px; margin-left:auto; font-family:var(--mono)}
+
+    .meta{display:grid; grid-template-columns:128px 1fr; gap:7px 16px; font-size:13px; margin:0 0 18px}
+    .meta dt{color:var(--dim); font-family:var(--mono); font-size:11.5px; letter-spacing:.04em; text-transform:uppercase; padding-top:1px}
+    .meta dd{margin:0; font-family:var(--mono); color:var(--txt)}
+    .meta dd.no-store{color:#fb7185} .meta dd.cacheable{color:#34d399}
+
+    .product{display:flex; align-items:center; justify-content:space-between; padding:11px 4px; border-bottom:1px solid var(--line-2); transition:background .12s}
+    .product:first-child{padding-top:2px}
+    .product:hover{background:rgba(255,255,255,.02)}
+    .product .name{font-weight:550} .product .name small{color:var(--dim); font-weight:400; font-family:var(--mono); font-size:12px; margin-left:6px}
+    .product .price{font-family:var(--mono); font-weight:600; font-variant-numeric:tabular-nums}
+    .empty{color:var(--dim); font-size:13px; padding:14px 4px}
+
+    /* --- cURL ------------------------------------------------------------- */
+    .curl-head{display:flex; align-items:center; justify-content:space-between; margin-bottom:14px}
+    .seg{display:inline-flex; background:#0d0d0f; border:1px solid var(--line); border-radius:9px; padding:3px}
+    .seg button{border:0; background:transparent; color:var(--mut); font-family:var(--mono); font-size:11.5px; font-weight:600;
+      padding:5px 11px; border-radius:6px; cursor:pointer; transition:.15s}
+    .seg button.active{color:#fff}
+    .seg button[data-v=GET].active{background:rgba(59,130,246,.22); color:#9cc4ff}
+    .seg button[data-v=POST].active{background:rgba(236,72,153,.22); color:#fbbfe0}
+    .seg button[data-v=QUERY].active{background:rgba(16,185,129,.22); color:#7ff0c4}
+    .seg button[data-f].active{background:rgba(255,255,255,.1); color:#fff}
+    .code-actions{display:flex; align-items:center; gap:10px}
+    .copy{display:inline-flex; align-items:center; gap:6px; border:1px solid var(--line); background:var(--panel-2); color:var(--mut);
+      font-family:var(--mono); font-size:11.5px; padding:6px 11px; border-radius:8px; cursor:pointer; transition:.15s}
+    .copy:hover{color:var(--txt); border-color:#2b2b30}
+    .copy.done{color:#34d399; border-color:rgba(16,185,129,.45)}
+    pre.curl{margin:0; background:#0c0c0e; border:1px solid var(--line); border-radius:12px; padding:16px;
+      font-family:var(--mono); font-size:12.5px; line-height:1.7; color:#d7d7d7; overflow-x:auto; white-space:pre}
+    pre.curl .cmd{color:var(--dim)} pre.curl .m-GET{color:#7eb1ff} pre.curl .m-POST{color:#f9a8d4} pre.curl .m-QUERY{color:#6ee7b7}
+    pre.curl .url{color:#e9e9e9} pre.curl .flag{color:var(--mut)} pre.curl .str{color:#a5d6a7}
+    /* tokens JS para el snippet fetch */
+    pre.curl .kw{color:#c792ea} pre.curl .fn{color:#7eb1ff} pre.curl .prop{color:#f178b6}
+    pre.curl .num{color:#6cb6ff} pre.curl .punct{color:#9da5b4}
+    pre .ph{color:var(--dim)}
+
+    /* --- Petición HTTP en crudo (estilo wire) ----------------------------- */
+    pre.raw{margin:0; background:#0c0c0e; border:1px solid var(--line); border-radius:12px; padding:18px 20px;
+      font-family:var(--mono); font-size:13.5px; line-height:1.85; color:#c9d1d9; overflow-x:auto; white-space:pre}
+    pre.raw .r-m.GET{color:#7eb1ff} pre.raw .r-m.POST{color:#f9a8d4} pre.raw .r-m.QUERY{color:#6ee7b7}
+    pre.raw .r-m{font-weight:600}
+    pre.raw .r-path{color:#e9e9e9} pre.raw .r-ver{color:#8f8f8f} pre.raw .r-num{color:#6cb6ff}
+    pre.raw .r-hk{color:#8b949e} pre.raw .r-hv{color:#d7d7d7}
+    pre.raw .j-k{color:#f178b6} pre.raw .j-s{color:#7ee787} pre.raw .j-n{color:#6cb6ff}
+    pre.raw .j-p{color:#9da5b4} pre.raw .j-b{color:#c9d1d9}
+
+    /* --- History ---------------------------------------------------------- */
+    .log{font-family:var(--mono); font-size:12.5px; max-height:188px; overflow:auto}
+    .log .l{display:flex; align-items:center; gap:8px; padding:6px 2px; border-bottom:1px solid var(--line-2); color:var(--mut)}
+    .log .l:first-child{animation:slidein .25s ease}
+    @keyframes slidein{from{opacity:0; transform:translateY(-4px)}to{opacity:1}}
+    .dot{width:7px; height:7px; border-radius:50%; flex:none}
+    .dot.HIT{background:#34d399; box-shadow:0 0 8px #34d399} .dot.MISS{background:#fb7185} .dot.BROWSER{background:#fbbf24; box-shadow:0 0 8px #fbbf24}
+    .log .v{font-weight:600; min-width:52px}
+    .log .v.GET{color:#7eb1ff} .log .v.POST{color:#f9a8d4} .log .v.QUERY{color:#6ee7b7}
+    .log .ms{color:var(--txt); font-variant-numeric:tabular-nums}
+    .log .src{margin-left:auto; color:var(--dim)}
+    .empty-log{color:var(--dim); font-size:12.5px; padding:6px 2px}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="title-row">
+        <h1><span class="s">GET</span> · <span class="p">POST</span> · <span class="q">QUERY</span></h1>
+        <span class="rfc">RFC 10008 · <b>Proposed Standard</b></span>
+      </div>
+      <p class="tagline">El mismo endpoint <code>/api/products/search</code> servido con los tres verbos.</p>
+    </header>
+
+    <main>
+      <!-- Controles -->
+      <section class="card controls">
+        <p class="eyebrow">Filtros</p>
+        <div class="filters">
+          <div class="field span2">
+            <label>Categorías (separadas por coma)</label>
+            <input id="categories" value="phone,laptop" />
+          </div>
+          <div class="field">
+            <label>Precio min</label>
+            <input id="priceMin" type="number" value="500" />
+          </div>
+          <div class="field">
+            <label>Precio max</label>
+            <input id="priceMax" type="number" value="1300" />
+          </div>
+          <div class="field">
+            <label>Rating min</label>
+            <input id="minRating" type="number" step="0.1" value="4.5" />
+          </div>
+          <div class="field">
+            <label>Orden</label>
+            <select id="sort">
+              <option value="price:asc">precio ↑</option>
+              <option value="price:desc">precio ↓</option>
+              <option value="rating:desc">rating ↓</option>
+            </select>
+          </div>
+        </div>
+        <div class="verbs">
+          <button class="verb get"   onclick="run('GET')">GET</button>
+          <button class="verb post"  onclick="run('POST')">POST</button>
+          <button class="verb query" onclick="run('QUERY')">QUERY</button>
+        </div>
+      </section>
+
+      <div>
+        <!-- Respuesta -->
+        <section class="card">
+          <p class="eyebrow">Respuesta</p>
+          <div class="resp-head" id="respHead"><span class="badge MISS" style="opacity:.4">esperando…</span></div>
+          <dl class="meta" id="meta"></dl>
+        </section>
+
+        <!-- Resultados -->
+        <section class="card">
+          <p class="eyebrow">Resultados · <span id="resultCount" style="color:var(--mut)">—</span></p>
+          <div class="results" id="results"><div class="empty">Lanza una petición para ver los resultados.</div></div>
+        </section>
+
+        <!-- Petición HTTP en crudo -->
+        <section class="card">
+          <p class="eyebrow">Petición HTTP · formato real</p>
+          <pre class="raw" id="raw"></pre>
+          <p class="note" id="rawHintWrap" style="border:0; padding:0; margin-top:14px">
+            <span>👀</span>
+            <span id="rawHint"></span>
+          </p>
+        </section>
+
+        <!-- Código: cURL / fetch -->
+        <section class="card">
+          <div class="curl-head">
+            <p class="eyebrow" style="margin:0">Código · <span id="codeVerbLabel" style="color:var(--mut)">esperando</span></p>
+            <div class="code-actions">
+              <div class="seg" id="fmtSeg">
+                <button data-f="curl" class="active" onclick="setFmt('curl')">cURL</button>
+                <button data-f="fetch" onclick="setFmt('fetch')">fetch</button>
+              </div>
+              <button class="copy" id="copyBtn" onclick="copyCode()">⧉ Copiar</button>
+            </div>
+          </div>
+          <pre class="curl" id="code"></pre>
+        </section>
+
+        <!-- Historial -->
+        <section class="card">
+          <p class="eyebrow">Historial · fíjate en los ms</p>
+          <div class="log" id="log"><div class="empty-log">Sin peticiones todavía.</div></div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    const $ = (id) => document.getElementById(id)
+    const ENDPOINT = '/api/products/search'
+    const ORIGIN = location.origin
+    let lastVerb = null         // verbo de la última llamada lanzada
+    let lastFilters = null      // filtros de esa llamada (snapshot)
+    let codeFormat = 'curl'     // formato del panel de código: curl | fetch
+    let codeText = ''           // texto plano del snippet (para copiar)
+
+    function buildFilters() {
+      const [by, order] = $('sort').value.split(':')
+      const num = (v) => (v === '' ? undefined : Number(v))
+      const f = {
+        categories: $('categories').value.split(',').map(s => s.trim()).filter(Boolean),
+        price: { min: num($('priceMin').value), max: num($('priceMax').value) },
+        minRating: num($('minRating').value),
+        sort: { by, order },
+      }
+      // Quitamos vacíos para que el body quede limpio (igual que haría el server).
+      if (!f.categories.length) delete f.categories
+      if (f.price.min == null && f.price.max == null) delete f.price
+      else { if (f.price.min == null) delete f.price.min; if (f.price.max == null) delete f.price.max }
+      if (f.minRating == null) delete f.minRating
+      return f
+    }
+
+    // GET necesita aplanar TODO a query string (y castear a mano en el server).
+    function toQueryString(f) {
+      const p = new URLSearchParams()
+      if (f.categories) p.set('categories', f.categories.join(','))
+      if (f.price?.min != null) p.set('priceMin', f.price.min)
+      if (f.price?.max != null) p.set('priceMax', f.price.max)
+      if (f.minRating != null) p.set('minRating', f.minRating)
+      p.set('sortBy', f.sort.by); p.set('sortOrder', f.sort.order)
+      return p.toString()
+    }
+
+    // Devuelve { text, html } del comando curl para un verbo + filtros.
+    function buildCurl(method, f) {
+      const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;')
+      if (method === 'GET') {
+        const url = `${ORIGIN}${ENDPOINT}?${toQueryString(f)}`
+        const text = `curl -i '${url}'`
+        const html = `<span class="cmd">curl</span> <span class="flag">-i</span> <span class="str">'</span><span class="url">${esc(url)}</span><span class="str">'</span>`
+        return { text, html }
+      }
+      const url = `${ORIGIN}${ENDPOINT}`
+      const body = JSON.stringify(f)
+      const text =
+        `curl -i -X ${method} '${url}' \\\n` +
+        `  -H 'Content-Type: application/json' \\\n` +
+        `  -d '${body}'`
+      const html =
+        `<span class="cmd">curl</span> <span class="flag">-i -X</span> <span class="m-${method}">${method}</span> <span class="str">'</span><span class="url">${esc(url)}</span><span class="str">'</span> \\\n` +
+        `  <span class="flag">-H</span> <span class="str">'Content-Type: application/json'</span> \\\n` +
+        `  <span class="flag">-d</span> <span class="str">'${esc(body)}'</span>`
+      return { text, html }
+    }
+
+    // --- Resaltado de JSON estilo "wire" ---------------------------------
+    const escHtml = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;')
+    // Objetos/arrays "pequeños" (solo valores primitivos) se pintan en línea,
+    // como en una petición HTTP real bien formateada.
+    const isFlat = (v) => Array.isArray(v)
+      ? v.every(x => x === null || typeof x !== 'object')
+      : Object.values(v).every(x => x === null || typeof x !== 'object')
+
+    function hlVal(v, depth) {
+      if (typeof v === 'number') return `<span class="j-n">${v}</span>`
+      if (typeof v === 'string') return `<span class="j-s">"${escHtml(v)}"</span>`
+      if (typeof v === 'boolean' || v === null) return `<span class="j-n">${v}</span>`
+      const pad = '  '.repeat(depth), pad1 = '  '.repeat(depth + 1)
+      if (Array.isArray(v)) {
+        if (!v.length) return `<span class="j-b">[]</span>`
+        if (isFlat(v)) return `<span class="j-b">[</span>${v.map(x => hlVal(x, depth)).join('<span class="j-p">, </span>')}<span class="j-b">]</span>`
+        return `<span class="j-b">[</span>\n${v.map(x => pad1 + hlVal(x, depth + 1)).join('<span class="j-p">,</span>\n')}\n${pad}<span class="j-b">]</span>`
+      }
+      const keys = Object.keys(v)
+      if (!keys.length) return `<span class="j-b">{}</span>`
+      const entry = (k) => `<span class="j-k">"${escHtml(k)}"</span><span class="j-p">: </span>${hlVal(v[k], depth + 1)}`
+      if (depth > 0 && isFlat(v)) return `<span class="j-b">{ </span>${keys.map(entry).join('<span class="j-p">, </span>')}<span class="j-b"> }</span>`
+      return `<span class="j-b">{</span>\n${keys.map(k => pad1 + entry(k)).join('<span class="j-p">,</span>\n')}\n${pad}<span class="j-b">}</span>`
+    }
+
+    // Construye la petición HTTP en formato real (request line + headers + body).
+    function buildRawHttp(method, f) {
+      const host = location.host
+      const ver = `<span class="r-ver">HTTP/</span><span class="r-num">1.1</span>`
+      if (method === 'GET') {
+        const path = escHtml(`${ENDPOINT}?${toQueryString(f)}`)
+        return `<span class="r-m GET">GET</span> <span class="r-path">${path}</span> ${ver}\n` +
+               `<span class="r-hk">Host:</span> <span class="r-hv">${host}</span>\n` +
+               `<span class="r-hk">Accept:</span> <span class="r-hv">application/json</span>\n` +
+               `<span class="r-p" style="color:#6b6b6b">(sin body — todo va en la URL)</span>`
+      }
+      return `<span class="r-m ${method}">${method}</span> <span class="r-path">${ENDPOINT}</span> ${ver}\n` +
+             `<span class="r-hk">Host:</span> <span class="r-hv">${host}</span>\n` +
+             `<span class="r-hk">Content-Type:</span> <span class="r-hv">application/json</span>\n\n` +
+             hlVal(f, 0)
+    }
+
+    // --- Resaltado de un objeto como literal JS (keys sin comillas) ------
+    function hlJs(v, depth) {
+      if (typeof v === 'number' || typeof v === 'boolean' || v === null) return `<span class="num">${v}</span>`
+      if (typeof v === 'string') return `<span class="str">'${escHtml(v)}'</span>`
+      const pad = '  '.repeat(depth), pad1 = '  '.repeat(depth + 1)
+      if (Array.isArray(v)) {
+        if (!v.length) return `<span class="punct">[]</span>`
+        if (isFlat(v)) return `<span class="punct">[</span>${v.map(x => hlJs(x, depth)).join('<span class="punct">, </span>')}<span class="punct">]</span>`
+        return `<span class="punct">[</span>\n${v.map(x => pad1 + hlJs(x, depth + 1)).join('<span class="punct">,</span>\n')}\n${pad}<span class="punct">]</span>`
+      }
+      const keys = Object.keys(v)
+      if (!keys.length) return `<span class="punct">{}</span>`
+      const key = (k) => /^[A-Za-z_$][\w$]*$/.test(k) ? `<span class="prop">${k}</span>` : `<span class="prop">'${escHtml(k)}'</span>`
+      const entry = (k) => `${key(k)}<span class="punct">: </span>${hlJs(v[k], depth + 1)}`
+      if (depth > 0 && isFlat(v)) return `<span class="punct">{ </span>${keys.map(entry).join('<span class="punct">, </span>')}<span class="punct"> }</span>`
+      return `<span class="punct">{</span>\n${keys.map(k => pad1 + entry(k)).join('<span class="punct">,</span>\n')}\n${pad}<span class="punct">}</span>`
+    }
+
+    // Mismo objeto, en texto plano (para copiar el snippet fetch).
+    function jsLiteral(v, depth) {
+      if (typeof v === 'number' || typeof v === 'boolean' || v === null) return String(v)
+      if (typeof v === 'string') return `'${v}'`
+      const pad = '  '.repeat(depth), pad1 = '  '.repeat(depth + 1)
+      if (Array.isArray(v)) {
+        if (!v.length) return '[]'
+        if (isFlat(v)) return '[' + v.map(x => jsLiteral(x, depth)).join(', ') + ']'
+        return '[\n' + v.map(x => pad1 + jsLiteral(x, depth + 1)).join(',\n') + '\n' + pad + ']'
+      }
+      const keys = Object.keys(v)
+      if (!keys.length) return '{}'
+      const key = (k) => /^[A-Za-z_$][\w$]*$/.test(k) ? k : `'${k}'`
+      const entry = (k) => key(k) + ': ' + jsLiteral(v[k], depth + 1)
+      if (depth > 0 && isFlat(v)) return '{ ' + keys.map(entry).join(', ') + ' }'
+      return '{\n' + keys.map(k => pad1 + entry(k)).join(',\n') + '\n' + pad + '}'
+    }
+
+    // Devuelve { text, html } de un snippet fetch() para un verbo + filtros.
+    function buildFetch(method, f) {
+      const KW = (s) => `<span class="kw">${s}</span>`, FN = (s) => `<span class="fn">${s}</span>`
+      const S = (s) => `<span class="str">${s}</span>`, P = (s) => `<span class="prop">${s}</span>`, PU = (s) => `<span class="punct">${s}</span>`
+      if (method === 'GET') {
+        const url = `${ORIGIN}${ENDPOINT}?${toQueryString(f)}`
+        const text = `const res = await fetch('${url}')\nconst data = await res.json()`
+        const html =
+          `${KW('const')} res ${PU('=')} ${KW('await')} ${FN('fetch')}(${S(`'${escHtml(url)}'`)})\n` +
+          `${KW('const')} data ${PU('=')} ${KW('await')} res.${FN('json')}()`
+        return { text, html }
+      }
+      const url = `${ORIGIN}${ENDPOINT}`
+      const text =
+        `const res = await fetch('${url}', {\n` +
+        `  method: '${method}',\n` +
+        `  headers: { 'Content-Type': 'application/json' },\n` +
+        `  body: JSON.stringify(${jsLiteral(f, 1)})\n` +
+        `})\nconst data = await res.json()`
+      const html =
+        `${KW('const')} res ${PU('=')} ${KW('await')} ${FN('fetch')}(${S(`'${escHtml(url)}'`)}${PU(',')} ${PU('{')}\n` +
+        `  ${P('method')}${PU(':')} ${S(`'${method}'`)}${PU(',')}\n` +
+        `  ${P('headers')}${PU(':')} ${PU('{')} ${S(`'Content-Type'`)}${PU(':')} ${S(`'application/json'`)} ${PU('}')}${PU(',')}\n` +
+        `  ${P('body')}${PU(':')} ${FN('JSON')}.${FN('stringify')}(${hlJs(f, 1)})\n` +
+        `${PU('})')}\n` +
+        `${KW('const')} data ${PU('=')} ${KW('await')} res.${FN('json')}()`
+      return { text, html }
+    }
+
+    const HINTS = {
+      GET:   'Sin body: los filtros viajan en la URL. Es <b>cacheable</b>, pero todo es texto y los filtros anidados no caben bien.',
+      POST:  'Body JSON cómodo… pero <b>no es seguro</b>, así que la respuesta <b>no se cachea</b>.',
+      QUERY: 'Mismo body que POST, pero es <b>seguro</b> → la respuesta <b>sí se cachea</b>, usando el body como clave.',
+    }
+
+    function renderPanels() {
+      $('fmtSeg').querySelectorAll('button').forEach(b => b.classList.toggle('active', b.dataset.f === codeFormat))
+
+      // Sin llamada todavía: placeholders.
+      if (!lastVerb) {
+        $('raw').innerHTML = `<span class="ph">Lanza una petición (GET · POST · QUERY) para ver aquí la petición en crudo.</span>`
+        $('rawHintWrap').style.display = 'none'
+        $('code').innerHTML = `<span class="ph">El ${codeFormat === 'fetch' ? 'fetch()' : 'cURL'} de la llamada aparecerá al lanzarla.</span>`
+        $('codeVerbLabel').textContent = 'esperando'
+        codeText = ''
+        return
+      }
+
+      // Snapshot de la última llamada lanzada.
+      $('raw').innerHTML = buildRawHttp(lastVerb, lastFilters)
+      $('rawHint').innerHTML = HINTS[lastVerb]
+      $('rawHintWrap').style.display = ''
+      const { text, html } = (codeFormat === 'fetch' ? buildFetch : buildCurl)(lastVerb, lastFilters)
+      codeText = text
+      $('code').innerHTML = html
+      $('codeVerbLabel').textContent = lastVerb
+    }
+
+    function setFmt(fmt) { codeFormat = fmt; renderPanels() }
+
+    async function copyCode() {
+      try { await navigator.clipboard.writeText(codeText) } catch {}
+      const b = $('copyBtn'); b.textContent = '✓ Copiado'; b.classList.add('done')
+      setTimeout(() => { b.textContent = '⧉ Copiar'; b.classList.remove('done') }, 1500)
+    }
+
+    // ¿La respuesta la sirvió la CACHÉ DEL NAVEGADOR sin llegar al servidor?
+    // transferSize 0 con cuerpo > 0 es la señal estándar (Resource Timing).
+    function wasBrowserCache(url) {
+      const e = performance.getEntriesByName(url)
+      const last = e[e.length - 1]
+      return !!last && last.transferSize === 0 && last.decodedBodySize > 0
+    }
+
+    async function run(method) {
+      const filters = buildFilters()
+      lastVerb = method                     // los paneles muestran ESTA llamada
+      lastFilters = filters
+      renderPanels()
+      const url = method === 'GET' ? `${ORIGIN}${ENDPOINT}?${toQueryString(filters)}` : `${ORIGIN}${ENDPOINT}`
+      performance.clearResourceTimings()    // dejamos solo la medida de esta petición
+      const t0 = performance.now()
+      let res
+      try {
+        res = method === 'GET'
+          ? await fetch(url)
+          : await fetch(url, { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(filters) })
+      } catch (e) {
+        $('respHead').innerHTML = `<span class="badge MISS">⚠ ${method} no soportado por tu navegador</span>`
+        $('meta').innerHTML = ''
+        $('resultCount').textContent = '—'
+        $('results').innerHTML = `<div class="empty">${e.message}. Prueba el cURL de arriba en la terminal.</div>`
+        return
+      }
+      const ms = Math.round(performance.now() - t0)
+      const data = await res.json()
+      const cc = res.headers.get('Cache-Control') || '—'
+      const lc = method.toLowerCase()
+
+      // Estado real: si vino del navegador, ni siquiera tocó el servidor.
+      const fromBrowser = wasBrowserCache(url)
+      const state = fromBrowser ? 'BROWSER' : (res.headers.get('X-Cache') || '—')
+      const label = fromBrowser ? 'NAVEGADOR' : state
+
+      $('respHead').innerHTML =
+        `<span class="badge verb-${lc}">${method}</span>
+         <span class="badge ${state}">${label}</span>`
+
+      $('meta').innerHTML = `
+        <dt>Origen</dt><dd>${fromBrowser ? 'caché del navegador (no llegó al server)' : 'servidor'}</dd>
+        <dt>Filtros desde</dt><dd>${data.source === 'body' ? 'body (JSON)' : 'query string'}</dd>
+        <dt>Cache-Control</dt><dd class="${cc.includes('no-store') ? 'no-store' : 'cacheable'}">${cc}</dd>
+        <dt>Server-Timing</dt><dd>${fromBrowser ? '— · servido por el navegador' : `db;dur=${data.dbMs} ${data.dbMs === 0 ? '· desde caché' : '· BBDD'}`}</dd>
+        <dt>Round-trip</dt><dd>${ms} ms</dd>`
+
+      $('resultCount').textContent = `${data.count} resultado${data.count === 1 ? '' : 's'}`
+      $('results').innerHTML = data.results.length
+        ? data.results.map(p => `
+            <div class="product">
+              <span class="name">${p.name}<small>${p.category} · ${p.brand}</small></span>
+              <span class="price">${p.price} €</span>
+            </div>`).join('')
+        : '<div class="empty">Sin resultados para esos filtros.</div>'
+
+      if ($('log').querySelector('.empty-log')) $('log').innerHTML = ''
+      $('log').insertAdjacentHTML('afterbegin', `
+        <div class="l">
+          <span class="dot ${state}"></span>
+          <span class="v ${method}">${method}</span>
+          <span>${label}</span>
+          <span class="ms">${ms}ms</span>
+          <span class="src">${fromBrowser ? 'navegador' : (data.cache === 'HIT' ? 'caché srv' : 'BBDD ' + data.dbMs + 'ms')}</span>
+        </div>`)
+    }
+
+    renderPanels()   // estado inicial: placeholders hasta la primera llamada
+  </script>
+</body>
+</html>

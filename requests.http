@@ -1,0 +1,52 @@
+# Abre este fichero con la extensión "REST Client" de VS Code y pulsa
+# "Send Request" sobre cada bloque. Ideal para grabar el vídeo.
+@host = http://localhost:3000
+@endpoint = {{host}}/api/products/search
+
+### 1) GET — filtros en la URL. Todo es string, los filtros complejos se hacen feos.
+GET {{endpoint}}?categories=laptop&priceMax=1200&minRating=4.5&sortBy=price&sortOrder=desc
+
+### 1b) GET otra vez — fíjate en X-Cache: HIT y Server-Timing db;dur=0
+GET {{endpoint}}?categories=laptop&priceMax=1200&minRating=4.5&sortBy=price&sortOrder=desc
+
+### 2) POST — body JSON cómodo, pero Cache-Control: no-store (no se cachea)
+POST {{endpoint}}
+Content-Type: application/json
+
+{
+  "categories": ["tablet"],
+  "price": { "max": 1200 },
+  "sort": { "by": "price", "order": "asc" }
+}
+
+### 2b) POST otra vez — sigue siendo MISS, golpea la BBDD cada vez
+POST {{endpoint}}
+Content-Type: application/json
+
+{
+  "categories": ["tablet"],
+  "price": { "max": 1200 },
+  "sort": { "by": "price", "order": "asc" }
+}
+
+### 3) QUERY — el MISMO body que POST, pero seguro y cacheable
+QUERY {{endpoint}}
+Content-Type: application/json
+
+{
+  "categories": ["phone"],
+  "price": { "min": 500, "max": 1300 },
+  "minRating": 4.5,
+  "sort": { "by": "price", "order": "asc" }
+}
+
+### 3b) QUERY otra vez — X-Cache: HIT (igual que GET, pero con body)
+QUERY {{endpoint}}
+Content-Type: application/json
+
+{
+  "categories": ["phone"],
+  "price": { "min": 500, "max": 1300 },
+  "minRating": 4.5,
+  "sort": { "by": "price", "order": "asc" }
+}

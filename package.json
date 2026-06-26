@@ -1,0 +1,25 @@
+{
+  "name": "query-demo",
+  "version": "1.0.0",
+  "description": "Mismo endpoint con GET, POST y el nuevo método HTTP QUERY (RFC 10008) en Express",
+  "main": "server.js",
+  "type": "module",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "demo": "bash demo.sh"
+  },
+  "keywords": [
+    "http",
+    "query-method",
+    "rfc10008",
+    "express",
+    "cache"
+  ],
+  "author": "",
+  "license": "MIT",
+  "dependencies": {
+    "express": "^5.2.1",
+    "geist": "^1.7.2"
+  }
+}
